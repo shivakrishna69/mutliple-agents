@@ -77,7 +77,7 @@ export async function markNotificationRead(userId, notificationId) {
   const notification = await Notification.findOneAndUpdate(
     { _id: notificationId, userId },
     [{ $set: { readAt: { $ifNull: ['$readAt', '$$NOW'] } } }],
-    { new: true },
+    { returnDocument: 'after', updatePipeline: true },
   ).lean();
   if (!notification) throw new ServiceError(HTTP_STATUS.NOT_FOUND, 'NOT_FOUND', NOTIFICATION_MESSAGES.NOT_FOUND);
   return toNotificationSummary(notification);

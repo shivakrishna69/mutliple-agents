@@ -29,7 +29,7 @@ export async function closePunch(punch, { checkOutTime, source, coordinates = nu
         workedMinutes: workedMinutesBetween(punch.checkInTime, checkOutTime),
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 }
 

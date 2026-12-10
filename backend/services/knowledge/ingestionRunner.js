@@ -84,7 +84,7 @@ async function claimDocument(documentId, workerId) {
       $set: { status: DOCUMENT_STATUSES.PROCESSING, lease: { owner: workerId, until: leaseUntil(now) } },
       $inc: { attempts: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 }
 

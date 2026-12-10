@@ -161,13 +161,15 @@ function claimCase(caseId, workerId, now) {
       },
       $inc: { attempts: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 }
 
 /** An update that only applies while this worker still holds the lease; the case after it, or null. */
 function updateHeld(caseId, workerId, update) {
-  return OffboardingCase.findOneAndUpdate({ _id: caseId, 'lease.owner': workerId }, update, { new: true }).lean();
+  return OffboardingCase.findOneAndUpdate({ _id: caseId, 'lease.owner': workerId }, update, {
+    returnDocument: 'after',
+  }).lean();
 }
 
 const errorCodeOf = (runError) => {

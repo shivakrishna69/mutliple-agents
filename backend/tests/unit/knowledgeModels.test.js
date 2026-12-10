@@ -12,7 +12,11 @@ import AgentDocument, { DOCUMENT_STATUSES } from '../../models/AgentDocument.js'
 import DepartmentAgent, { AGENT_STATUSES } from '../../models/DepartmentAgent.js';
 
 const objectId = () => new mongoose.Types.ObjectId();
-const errorPaths = (document) => Object.keys(document.validateSync()?.errors ?? {}).sort();
+const errorPaths = (document) =>
+  document.validate().then(
+    () => [],
+    (error) => Object.keys(error.errors ?? {}).sort(),
+  );
 
 const validAgent = (overrides = {}) =>
   new DepartmentAgent({
@@ -36,28 +40,28 @@ const validDocument = (overrides = {}) =>
   });
 
 describe('DepartmentAgent', () => {
-  it('starts active, with no instructions and no lead', () => {
+  it('starts active, with no instructions and no lead', async () => {
     const agent = validAgent();
-    assert.deepEqual(errorPaths(agent), []);
+    assert.deepEqual(await errorPaths(agent), []);
     assert.equal(agent.status, AGENT_STATUSES.ACTIVE);
     assert.equal(agent.systemPrompt, '');
     assert.equal(agent.managedBy, null);
   });
 
-  it('requires its department, a name and who created it', () => {
+  it('requires its department, a name and who created it', async () => {
     const agent = new DepartmentAgent({});
-    assert.deepEqual(errorPaths(agent), ['createdByUserId', 'departmentId', 'name']);
+    assert.deepEqual(await errorPaths(agent), ['createdByUserId', 'departmentId', 'name']);
   });
 
-  it('keeps the name and instructions within their limits, and the status to its two values', () => {
+  it('keeps the name and instructions within their limits, and the status to its two values', async () => {
     const agent = validAgent({
       name: 'n'.repeat(KNOWLEDGE_BASE_SETTINGS.AGENT_NAME_MAX_LENGTH + 1),
       systemPrompt: 'p'.repeat(KNOWLEDGE_BASE_SETTINGS.SYSTEM_PROMPT_MAX_LENGTH + 1),
       status: 'DELETED',
     });
-    assert.deepEqual(errorPaths(agent), ['name', 'status', 'systemPrompt']);
+    assert.deepEqual(await errorPaths(agent), ['name', 'status', 'systemPrompt']);
     assert.deepEqual(
-      errorPaths(
+      await errorPaths(
         validAgent({
           name: 'n'.repeat(KNOWLEDGE_BASE_SETTINGS.AGENT_NAME_MAX_LENGTH),
           systemPrompt: 'p'.repeat(KNOWLEDGE_BASE_SETTINGS.SYSTEM_PROMPT_MAX_LENGTH),
@@ -86,9 +90,9 @@ describe('DepartmentAgent', () => {
 });
 
 describe('AgentDocument', () => {
-  it('starts uploaded, with no chunks, no error and no lease', () => {
+  it('starts uploaded, with no chunks, no error and no lease', async () => {
     const document = validDocument();
-    assert.deepEqual(errorPaths(document), []);
+    assert.deepEqual(await errorPaths(document), []);
     assert.equal(document.status, DOCUMENT_STATUSES.UPLOADED);
     assert.equal(document.chunkCount, 0);
     assert.equal(document.errorMessage, null);
@@ -96,34 +100,39 @@ describe('AgentDocument', () => {
     assert.equal(document.attempts, 0);
   });
 
-  it('accepts only the knowledge base file types', () => {
+  it('accepts only the knowledge base file types', async () => {
     for (const mimeType of Object.keys(KNOWLEDGE_BASE_SETTINGS.FILE_TYPES)) {
-      assert.deepEqual(errorPaths(validDocument({ mimeType })), [], mimeType);
+      assert.deepEqual(await errorPaths(validDocument({ mimeType })), [], mimeType);
     }
     for (const mimeType of ['image/png', 'application/zip', 'application/msword', 'text/html']) {
-      assert.deepEqual(errorPaths(validDocument({ mimeType })), ['mimeType'], mimeType);
+      assert.deepEqual(await errorPaths(validDocument({ mimeType })), ['mimeType'], mimeType);
     }
   });
 
-  it('keeps the size, the chunk count and the error message within their limits', () => {
-    assert.deepEqual(errorPaths(validDocument({ fileSize: 0 })), ['fileSize']);
-    assert.deepEqual(errorPaths(validDocument({ fileSize: 1.5 })), ['fileSize']);
-    assert.deepEqual(errorPaths(validDocument({ fileSize: KNOWLEDGE_BASE_SETTINGS.MAX_FILE_BYTES + 1 })), ['fileSize']);
-    assert.deepEqual(errorPaths(validDocument({ fileSize: KNOWLEDGE_BASE_SETTINGS.MAX_FILE_BYTES })), []);
-    assert.deepEqual(errorPaths(validDocument({ chunkCount: -1 })), ['chunkCount']);
-    assert.deepEqual(errorPaths(validDocument({ chunkCount: KNOWLEDGE_BASE_SETTINGS.MAX_CHUNKS_PER_DOCUMENT + 1 })), [
-      'chunkCount',
+  it('keeps the size, the chunk count and the error message within their limits', async () => {
+    assert.deepEqual(await errorPaths(validDocument({ fileSize: 0 })), ['fileSize']);
+    assert.deepEqual(await errorPaths(validDocument({ fileSize: 1.5 })), ['fileSize']);
+    assert.deepEqual(await errorPaths(validDocument({ fileSize: KNOWLEDGE_BASE_SETTINGS.MAX_FILE_BYTES + 1 })), [
+      'fileSize',
     ]);
+    assert.deepEqual(await errorPaths(validDocument({ fileSize: KNOWLEDGE_BASE_SETTINGS.MAX_FILE_BYTES })), []);
+    assert.deepEqual(await errorPaths(validDocument({ chunkCount: -1 })), ['chunkCount']);
     assert.deepEqual(
-      errorPaths(validDocument({ errorMessage: 'e'.repeat(KNOWLEDGE_BASE_SETTINGS.ERROR_MESSAGE_MAX_LENGTH + 1) })),
+      await errorPaths(validDocument({ chunkCount: KNOWLEDGE_BASE_SETTINGS.MAX_CHUNKS_PER_DOCUMENT + 1 })),
+      ['chunkCount'],
+    );
+    assert.deepEqual(
+      await errorPaths(
+        validDocument({ errorMessage: 'e'.repeat(KNOWLEDGE_BASE_SETTINGS.ERROR_MESSAGE_MAX_LENGTH + 1) }),
+      ),
       ['errorMessage'],
     );
   });
 
-  it('requires a SHA-256 of the content and a known status', () => {
-    assert.deepEqual(errorPaths(validDocument({ contentSha256: 'not-a-hash' })), ['contentSha256']);
-    assert.deepEqual(errorPaths(validDocument({ contentSha256: 'A'.repeat(64) })), ['contentSha256']);
-    assert.deepEqual(errorPaths(validDocument({ status: 'ARCHIVED' })), ['status']);
+  it('requires a SHA-256 of the content and a known status', async () => {
+    assert.deepEqual(await errorPaths(validDocument({ contentSha256: 'not-a-hash' })), ['contentSha256']);
+    assert.deepEqual(await errorPaths(validDocument({ contentSha256: 'A'.repeat(64) })), ['contentSha256']);
+    assert.deepEqual(await errorPaths(validDocument({ status: 'ARCHIVED' })), ['status']);
   });
 
   it('holds one copy of a file per department', () => {

@@ -72,7 +72,7 @@ export async function ensureCompanySettings({ initialName = DEFAULT_COMPANY_NAME
     return await CompanySettings.findOneAndUpdate(
       { key: COMPANY_SETTINGS_KEY },
       { $setOnInsert: { key: COMPANY_SETTINGS_KEY, name: initialName } },
-      { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true },
     );
   } catch (upsertError) {
     // Two instances starting at once: the other one created it.
@@ -107,7 +107,11 @@ export function formatEmployeeCode({ shortCode, employeeIdDigits }, sequenceNumb
 export async function issueEmployeeCode() {
   const [settings, counter] = await Promise.all([
     getCompanySettings(),
-    Counter.findOneAndUpdate({ _id: COUNTER_NAMES.EMPLOYEE_CODE }, { $inc: { seq: 1 } }, { upsert: true, new: true }),
+    Counter.findOneAndUpdate(
+      { _id: COUNTER_NAMES.EMPLOYEE_CODE },
+      { $inc: { seq: 1 } },
+      { upsert: true, returnDocument: 'after' },
+    ),
   ]);
   return formatEmployeeCode(settings, counter.seq);
 }

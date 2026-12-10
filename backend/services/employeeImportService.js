@@ -88,7 +88,7 @@ export async function confirmImportJob(importJobId) {
   const job = await EmployeeImportJob.findOneAndUpdate(
     { _id: importJobId, status: IMPORT_JOB_STATUSES.VALIDATED, 'counts.valid': { $gt: 0 } },
     { $set: { status: IMPORT_JOB_STATUSES.QUEUED, confirmedAt: new Date() } },
-    { new: true, projection: JOB_SUMMARY_FIELDS },
+    { returnDocument: 'after', projection: JOB_SUMMARY_FIELDS },
   ).lean();
   if (!job) {
     const existing = await EmployeeImportJob.findById(importJobId).select('status counts').lean();

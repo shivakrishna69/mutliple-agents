@@ -463,7 +463,7 @@ export async function acceptInvitation(rawToken, password) {
   const claimedInvitation = await EmployeeInvitation.findOneAndUpdate(
     { _id: invitation._id, status: INVITATION_STATUSES.PENDING, expiresAt: { $gt: new Date() } },
     { $set: { status: INVITATION_STATUSES.ACCEPTING } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!claimedInvitation)
     throw new InvitationError(409, 'INVITATION_IN_PROGRESS', 'This invitation is being activated in another window.');

@@ -357,7 +357,7 @@ export async function deleteKnowledgeDocument({ department }, documentId, callCo
   const document = await AgentDocument.findOneAndUpdate(
     { _id: documentId, departmentId: department._id },
     { $set: { status: DOCUMENT_STATUSES.DELETING } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!document) throw refusal(HTTP_STATUS.NOT_FOUND, 'DOCUMENT_NOT_FOUND');
   try {

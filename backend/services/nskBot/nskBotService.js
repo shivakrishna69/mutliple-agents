@@ -576,7 +576,7 @@ export async function sendMessage(user, { message, sessionId }, { config, reques
       },
       $inc: { messageCount: 2 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   await setCachedJson(
     contextKey(session._id),

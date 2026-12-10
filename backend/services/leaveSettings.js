@@ -28,7 +28,7 @@ export async function getLeaveSettings() {
     return await LeaveSettings.findOneAndUpdate(
       { key: LEAVE_SETTINGS_KEY },
       { $setOnInsert: { key: LEAVE_SETTINGS_KEY } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
   } catch (upsertError) {
     // Two first uses at once: the other one created it.

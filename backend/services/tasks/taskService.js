@@ -378,7 +378,7 @@ export async function createTask(scope, input, actor) {
   const { taskCounter: number } = await DepartmentBoard.findOneAndUpdate(
     { _id: scope.board._id },
     { $inc: { taskCounter: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   task.number = number;
   task.key = `${department.code}-${number}`;
