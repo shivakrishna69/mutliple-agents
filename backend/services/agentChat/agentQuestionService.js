@@ -196,7 +196,7 @@ async function closeOpenQuestion(department, questionId, changes) {
   const closed = await AgentQuestion.findOneAndUpdate(
     { _id: questionId, departmentId: department._id, status: QUESTION_STATUSES.OPEN },
     { $set: { ...changes, closedAt, expiresAt: closedExpiry(closedAt) }, $inc: { __v: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!closed) throw refusal(HTTP_STATUS.CONFLICT, 'QUESTION_CLOSED');
   return closed;

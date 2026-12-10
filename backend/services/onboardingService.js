@@ -85,7 +85,7 @@ export async function getOnboardingSettings() {
     return await OnboardingSettings.findOneAndUpdate(
       { key: ONBOARDING_SETTINGS_KEY },
       { $setOnInsert: { key: ONBOARDING_SETTINGS_KEY } },
-      { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true },
     );
   } catch (upsertError) {
     // Two requests creating it at once: the other one did.
@@ -629,7 +629,7 @@ export async function dispatchDraft({ draftId, actor, appContext, now = new Date
         'dispatch.lastFailureCode': wasSent ? null : sent.delivery.outcome,
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   await recordOfferCompensationQuietly({
     employeeUserId: sent.invitation.invitedUserId,

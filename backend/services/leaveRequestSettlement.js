@@ -134,7 +134,7 @@ export function lockRequest({ requestId, status, version }, { operation, posting
         processing: { lockId: randomUUID(), operation, startedAt: new Date(), posting: posting ?? null, result },
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 }
 

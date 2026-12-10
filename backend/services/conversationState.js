@@ -43,7 +43,7 @@ export async function touchConversation(conversationId) {
   const touchedConversation = await Conversation.findOneAndUpdate(
     { _id: conversationId },
     { $currentDate: { updatedAt: true } },
-    { new: true, timestamps: false },
+    { returnDocument: 'after', timestamps: false },
   ).lean();
   if (touchedConversation) await publishConversationState(touchedConversation);
   return touchedConversation;

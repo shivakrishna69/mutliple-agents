@@ -17,12 +17,12 @@ const skipReason = await mongoUnavailableReason();
 describe('offer letter leave policy', { skip: skipReason ?? false }, () => {
   before(async () => {
     await mongoose.connect(`${MONGO_BASE_URL}/nsk_test_leave_policy_${process.pid}_${randomBytes(4).toString('hex')}`);
-    // Written as stored; only the fields the letter reads matter here.
+    // Written as stored: a unique code (the collection's unique index needs one) and the fields the letter reads.
     await mongoose.connection.collection('leavetypes').insertMany([
-      { name: 'Sick Leave', isActive: true, accrual: { annualQuotaDays: 6 } },
-      { name: 'Casual Leave', isActive: true, accrual: { annualQuotaDays: 12 } },
-      { name: 'Maternity Leave', isActive: true, accrual: { annualQuotaDays: 0 } },
-      { name: 'Old Comp Off', isActive: false, accrual: { annualQuotaDays: 4 } },
+      { code: 'SL', name: 'Sick Leave', isActive: true, accrual: { annualQuotaDays: 6 } },
+      { code: 'CL', name: 'Casual Leave', isActive: true, accrual: { annualQuotaDays: 12 } },
+      { code: 'ML', name: 'Maternity Leave', isActive: true, accrual: { annualQuotaDays: 0 } },
+      { code: 'OCO', name: 'Old Comp Off', isActive: false, accrual: { annualQuotaDays: 4 } },
     ]);
   });
 

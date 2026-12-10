@@ -27,7 +27,7 @@ export async function getWebResearchSettings() {
     return await WebResearchSettings.findOneAndUpdate(
       { key: WEB_RESEARCH_SETTINGS_KEY },
       { $setOnInsert: { key: WEB_RESEARCH_SETTINGS_KEY } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     ).lean();
   } catch (upsertError) {
     if (!isDuplicateKeyError(upsertError)) throw upsertError;
@@ -92,7 +92,7 @@ export async function updateWebResearchSettings({ changes, version, actorUserId,
   const updated = await WebResearchSettings.findOneAndUpdate(
     { key: WEB_RESEARCH_SETTINGS_KEY, __v: version },
     { $set: { ...changes, updatedByUserId: actorUserId }, $inc: { __v: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!updated) throw new ServiceError(HTTP_STATUS.CONFLICT, 'VERSION_CONFLICT', M.VERSION_CONFLICT);
   let synced = { removed: 0, approved: 0, unapproved: 0, failed: false };

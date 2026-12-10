@@ -274,7 +274,7 @@ async function activateVerifiedAccount(userId, now, invalidError) {
   const user = await User.findOneAndUpdate(
     { _id: userId, status: ACCOUNT_STATUSES.UNVERIFIED },
     { $set: { status: ACCOUNT_STATUSES.ACTIVE, emailVerifiedAt: now } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!user) throw invalidError();
   await revokeAccountTokens(userId);

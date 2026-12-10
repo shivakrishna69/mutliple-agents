@@ -300,7 +300,7 @@ async function retryGeneration(offboardingCase, actor) {
       $set: { status: OFFBOARDING_STATUSES.QUEUED, attempts: 0, lastErrorCode: null, 'lease.until': null },
       $inc: { __v: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!updated) throw refusal(HTTP_STATUS.CONFLICT, 'VERSION_CONFLICT');
   await dispatchOffboardingJob(updated._id.toString());
@@ -346,7 +346,7 @@ export async function executeOffboarding({ actor, caseId, version, now = new Dat
       },
       $inc: { __v: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!started) throw refusal(HTTP_STATUS.CONFLICT, 'VERSION_CONFLICT');
   try {
@@ -371,7 +371,7 @@ export async function cancelDraft({ actor, caseId, version }) {
   const cancelled = await OffboardingCase.findOneAndUpdate(
     { _id: caseId, status: OFFBOARDING_STATUSES.DRAFT, __v: version },
     { $set: { status: OFFBOARDING_STATUSES.CANCELLED, isActive: false, updatedByUserId: actor.id }, $inc: { __v: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (cancelled) return toCaseSummary(cancelled, actor.role);
   const current = await OffboardingCase.findById(caseId).select('status __v').lean();

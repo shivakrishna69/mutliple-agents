@@ -84,7 +84,7 @@ export async function consumeAccountCode(userId, purpose, code, maxAttempts, now
   const counted = await AccountToken.findOneAndUpdate(
     { _id: token._id, failedCodeAttempts: { $lt: maxAttempts } },
     { $inc: { failedCodeAttempts: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   )
     .select('failedCodeAttempts')
     .lean();

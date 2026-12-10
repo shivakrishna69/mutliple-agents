@@ -151,13 +151,13 @@ export async function readPage({ actor, url, settings, config, requestId, now = 
     source = await ExternalSource.findOneAndUpdate(
       { url: normalized.url },
       { $set: fields },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     ).lean();
     const indexed = await indexExternalChunks({ source, chunks }, callContext);
     source = await ExternalSource.findByIdAndUpdate(
       source._id,
       { $set: { indexed: true, chunkCount: indexed } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
   } catch (indexError) {
     if (!(indexError instanceof AiServiceError)) throw indexError;
@@ -169,7 +169,7 @@ export async function readPage({ actor, url, settings, config, requestId, now = 
     source ??= await ExternalSource.findOneAndUpdate(
       { url: normalized.url },
       { $set: fields },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     ).lean();
     note = M.INDEX_UNAVAILABLE;
   }

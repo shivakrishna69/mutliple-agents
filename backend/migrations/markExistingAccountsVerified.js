@@ -11,9 +11,11 @@ import User from '../models/User.js';
 export default Object.freeze({
   name: 'mark-existing-accounts-verified',
   async run() {
-    const result = await User.updateMany({ emailVerifiedAt: { $exists: false }, password: { $exists: true } }, [
-      { $set: { emailVerifiedAt: { $ifNull: ['$createdAt', '$$NOW'] } } },
-    ]);
+    const result = await User.updateMany(
+      { emailVerifiedAt: { $exists: false }, password: { $exists: true } },
+      [{ $set: { emailVerifiedAt: { $ifNull: ['$createdAt', '$$NOW'] } } }],
+      { updatePipeline: true },
+    );
     return { changedCount: result.modifiedCount };
   },
 });

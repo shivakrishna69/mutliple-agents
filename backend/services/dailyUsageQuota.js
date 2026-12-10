@@ -31,7 +31,7 @@ export async function reserveDailyUsage({ usageModel, userId, limit, retentionDa
           $inc: { questions: 1 },
           $setOnInsert: { expiresAt: new Date(Date.now() + (retentionDays + 1) * DAY_MS) },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       )
       .lean();
   let usage;

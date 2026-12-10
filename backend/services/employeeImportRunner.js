@@ -61,7 +61,7 @@ function claimJob(importJobId, workerId, now) {
       },
       $inc: { attempts: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
 }
 
