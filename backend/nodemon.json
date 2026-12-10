@@ -1,0 +1,21 @@
+{
+  "watch": [
+    "server.js",
+    "assets",
+    "config",
+    "constants",
+    "controllers",
+    "data",
+    "middleware",
+    "migrations",
+    "models",
+    "routes",
+    "services",
+    "utils",
+    "validators"
+  ],
+  "ext": "js,json",
+  "ignore": ["node_modules/**", "tests/**"],
+  "delay": 500,
+  "exec": "node --env-file-if-exists=.env server.js"
+}

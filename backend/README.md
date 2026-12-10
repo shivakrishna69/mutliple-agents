@@ -8,7 +8,7 @@ real-time events (Socket.IO). Serves the frontend at `/api/*` and the AI service
 ```bash
 npm install
 cp .env.example .env     # fill in the secrets; every value is documented in the template
-npm run dev              # http://localhost:5000, restarts on file changes
+npm run dev              # http://localhost:5000, restarts when source files change (nodemon.json)
 ```
 
 Requires MongoDB (`MONGO_URI`). Startup validates the configuration and refuses to start with
@@ -24,7 +24,7 @@ process (tests do this).
 
 | Script                                                                        | Purpose                                                                                                                                |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                                                 | development server with auto-restart                                                                                                   |
+| `npm run dev`                                                                 | development server; nodemon restarts it when a watched source folder changes (list in `nodemon.json`, `node_modules` is never watched) |
 | `npm start`                                                                   | production start                                                                                                                       |
 | `npm run set-role -- <email> <admin\|hr\|finance\|it_admin\|agent\|employee>` | recovery tool to change a role directly in the database (always stored lowercase)                                                      |
 | `npm run send-test-message`                                                   | sends a signed test message to the inbound webhook                                                                                     |
