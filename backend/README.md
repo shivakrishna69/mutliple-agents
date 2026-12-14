@@ -30,8 +30,91 @@ process (tests do this).
 | `npm run send-test-message`                                                   | sends a signed test message to the inbound webhook                                                                                     |
 | `node scripts/reindexKnowledge.js [departmentId]`                             | puts knowledge base documents back in the queue to be indexed again (after Qdrant lost its data, or the embedding or chunking changed) |
 | `node scripts/checkOfferLetterPdf.js`                                         | renders and locks a sample offer letter, to check this machine's Chromium and qpdf                                                     |
+| `npm run seed:demo` / `npm run reset:demo`                                    | fills or empties a dedicated demo database (see [Demo data](#demo-data))                                                               |
 | `npm test`                                                                    | unit and integration tests (integration needs MongoDB; see [tests/README.md](tests/README.md))                                         |
 | `npm run lint` / `npm run format:check`                                       | ESLint and Prettier checks                                                                                                             |
+
+## Demo data
+
+`npm run seed:demo` fills a **dedicated demo database** with a sample company for sales demos.
+`npm run reset:demo` removes it again. The company is Acme Digital & Tech Pvt Ltd, in Bengaluru. The
+seed contains:
+
+- **People:** 28 employees in Leadership, Engineering, Design, Marketing, HR, Finance and IT, each
+  with a CTC, plus a CA login for the Form 16 portal.
+- **Leave:** approved past leave, four pending requests (one waiting more than 48 hours) and two
+  overlapping requests in Design that the daily briefing flags.
+- **Holidays:** the next four holidays.
+- **Attendance:** two weeks of punches.
+- **Task boards:** sprints and tasks, with two tasks overdue and two cross-team hand-offs.
+- **Support:** six support conversations.
+- **Ask NSK:** the HR handbook ([scripts/demo/acme-hr-policy.md](scripts/demo/acme-hr-policy.md))
+  in the HR knowledge base.
+- **Payslips:** the last two months, when payslip storage is configured.
+
+Every date is relative to the day the seed runs, so reset and seed again on the day of each demo.
+
+```bash
+# bash
+MONGO_URI=mongodb://127.0.0.1:27017/nsk_demo npm run reset:demo
+MONGO_URI=mongodb://127.0.0.1:27017/nsk_demo npm run seed:demo
+MONGO_URI=mongodb://127.0.0.1:27017/nsk_demo npm run dev      # the app on the demo database
+```
+
+```powershell
+# PowerShell
+$env:MONGO_URI = 'mongodb://127.0.0.1:27017/nsk_demo'
+npm run reset:demo; npm run seed:demo
+npm run dev
+```
+
+A `MONGO_URI` set in the shell takes precedence over `.env`. The other settings (secrets, AI service,
+Redis, S3) come from `.env`.
+
+**Logins.** Every account uses the password `AcmeDemo@2026`. The seed prints the full table at the
+end. These are the main logins:
+
+| Login                       | Role                            |
+| --------------------------- | ------------------------------- |
+| `founder@demo-acme.example` | admin                           |
+| `hr@demo-acme.example`      | HR                              |
+| `finance@demo-acme.example` | finance                         |
+| `it@demo-acme.example`      | IT admin                        |
+| `support@demo-acme.example` | support agent                   |
+| `priya@demo-acme.example`   | Engineering Manager             |
+| `rahul@demo-acme.example`   | engineer                        |
+| `ca@demo-acme.example`      | CA, for the Form 16 portal only |
+
+`.example` is a reserved domain (RFC 2606), so no message can reach a real mailbox.
+
+**No email.** The seed and the reset never start the mail service. When you run the backend for a
+demo, leave `SMTP_HOST` empty so the app cannot send any email during the demo: invitation and
+leave mails are skipped, and HR gets the "copy invite link" instead.
+
+**Safety rules.** Both scripts refuse to run in the following cases (exit code 2, nothing changed):
+
+- `NODE_ENV=production`, unless `--allow-demo-seed` is given.
+- For the seed only, a database that already holds real employees (any account outside
+  `@demo-acme.example` with an employee profile). The demo renames the company and adds
+  company-wide holidays. `--allow-shared-db` overrides this. On a shared database, the seed's leave
+  accrual run also posts any accruals due to real employees, as the app's monthly job would. The
+  reset keeps those.
+- For the seed only, a database that already contains demo data. Run the reset first.
+
+Everything the seed creates is listed in the `demo_seed_registry` collection. The reset removes
+those records and anything a demo account created during a demo, such as tasks, leave requests,
+chats and invitations that were never accepted. It then restores the company name, short code, mail
+domain and time zone it changed. The employee-ID counter is put back too, if no one else has been
+given an ID since the seed. Real accounts, leave types and startup migrations are never touched.
+
+**Optional parts** run when the backend configuration in `.env` is complete:
+
+- **HR handbook.** The seed uploads it. The **running backend** then indexes it through the AI
+  service into Qdrant within about 30 seconds. Start `npm run dev` on the same `MONGO_URI` and keep
+  the AI service and Qdrant up. The seed waits up to two minutes for the index; `--no-wait` skips
+  the wait.
+- **Payslips.** Signed PDFs need payslip storage (`PAYSLIP_S3_BUCKET`) and Chromium. Without them
+  the seed prints that payslips were skipped; the CTCs are set either way.
 
 ## Structure
 
