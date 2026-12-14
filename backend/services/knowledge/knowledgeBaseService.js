@@ -18,6 +18,8 @@
  *   uploadKnowledgeDocument(scope, ...)      POST /documents: checks, stores, queues; 202
  *   deleteKnowledgeDocument(scope, ...)      DELETE /documents/:docId: chunks evicted, then the
  *                                            file, then the record; safe to repeat
+ *   removeDepartmentKnowledge(ids, ...)      removes every document of whole departments (the demo
+ *                                            reset), reporting any whose chunks the index kept
  *   requeueKnowledgeDocuments(...)           puts documents back in the queue to be read and indexed
  *                                            again (scripts/reindexKnowledge.js), e.g. after the
  *                                            vector index lost its data
@@ -371,6 +373,39 @@ export async function deleteKnowledgeDocument({ department }, documentId, callCo
   await knowledgeFileStore.deleteFile(document.fileKey);
   await AgentDocument.deleteOne({ _id: document._id });
   return { id: document._id.toString(), chunksRemoved: document.chunkCount };
+}
+
+/**
+ * Removes every document of the given departments: chunks, file and record. For tooling that removes
+ * whole departments (scripts/demo/resetDemo.js), not for the API. A document never indexed has no
+ * chunks; for the others, without a call context or with the index unreachable, the file and record
+ * still go and the document is reported, its chunks orphaned (never searched: their department is gone).
+ * @param {Array<string|import('mongoose').Types.ObjectId>} departmentIds
+ * @param {{ config: object, requestId: string }|null} callContext  for the AI service
+ * @returns {Promise<{ removed: number, chunksLeft: string[] }>}  chunksLeft: document ids
+ */
+export async function removeDepartmentKnowledge(departmentIds, callContext) {
+  const documents = await AgentDocument.find({ departmentId: { $in: departmentIds } })
+    .select('_id fileKey status')
+    .lean();
+  const chunksLeft = [];
+  for (const document of documents) {
+    if (document.status !== DOCUMENT_STATUSES.UPLOADED) {
+      const evicted = callContext
+        ? await removeDocumentChunks(document._id, callContext).then(
+            () => true,
+            (evictError) => {
+              if (!(evictError instanceof AiServiceError)) throw evictError;
+              return false;
+            },
+          )
+        : false;
+      if (!evicted) chunksLeft.push(document._id.toString());
+    }
+    await knowledgeFileStore.deleteFile(document.fileKey);
+    await AgentDocument.deleteOne({ _id: document._id });
+  }
+  return { removed: documents.length, chunksLeft };
 }
 
 /** Statuses a document can be indexed again from: done, or failed. Never one being processed or deleted. */

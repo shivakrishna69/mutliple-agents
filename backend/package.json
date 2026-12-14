@@ -13,6 +13,8 @@
     "dev": "nodemon",
     "set-role": "node scripts/setUserRole.js",
     "send-test-message": "node scripts/sendTestMessage.js",
+    "seed:demo": "node --env-file-if-exists=.env scripts/seed-demo.js",
+    "reset:demo": "node --env-file-if-exists=.env scripts/reset-demo.js",
     "test": "node --test \"tests/**/*.test.js\"",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:integration": "node --test \"tests/integration/**/*.test.js\"",
